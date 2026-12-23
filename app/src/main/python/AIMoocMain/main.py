@@ -39,7 +39,7 @@ class AIMoocHandler:
         """获取并处理课程列表"""
         try:
             if self.learning_mode == "normal":
-                self.logging.info("⏱️ 正常模式：按视频/音频时长学习，约每 5 秒上报；已有时长计入，缺多少补多少。")
+                self.logging.info("⏱️ 正常模式：按媒体时长计时，每轮心跳随机 10–50 秒；已有时长计入，缺多少补多少。")
             else:
                 self.logging.info("⚡ 快速模式：快速完成课件进度，视频/音频仅记录实际运行时长。")
             self.logging.warning("ℹ️ 学习时长和完成度以平台回读为准；Ctrl+C 停止后可重跑继续。")
