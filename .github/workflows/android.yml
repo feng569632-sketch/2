@@ -1,4 +1,5 @@
 name: Android APK
+
 on:
   workflow_dispatch:
   push:
@@ -8,6 +9,9 @@ on:
       - '*.gradle.kts'
       - 'gradle.properties'
       - '.github/workflows/android.yml'
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -35,8 +39,21 @@ jobs:
         run: python --version
       - name: Build debug APK
         run: gradle :app:assembleDebug
+      - name: Prepare release APK
+        run: |
+          mkdir -p release
+          cp app/build/outputs/apk/debug/app-debug.apk release/Zhijiao-Assistant-v0.2.1.apk
+          sha256sum release/Zhijiao-Assistant-v0.2.1.apk | tee release/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
           name: zhijiao-assistant-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: release/*
           if-no-files-found: error
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v0.2.1 release/Zhijiao-Assistant-v0.2.1.apk release/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "智慧职教助手 v0.2.1" \
+            --notes "首个可安装构建版本。Android 8.0+，适用于 arm64-v8a。\n\n安装：下载 APK 后在手机上允许此来源安装应用。"
