@@ -13,8 +13,8 @@ android {
         applicationId = "cn.zhijiao.assistant"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
         ndk { abiFilters += listOf("arm64-v8a") }
     }
 
@@ -35,7 +35,7 @@ android {
 
 chaquopy {
     defaultConfig {
-        version = "3.13"
+        version = "3.12"
         pip {
             install("requests")
             install("certifi")
