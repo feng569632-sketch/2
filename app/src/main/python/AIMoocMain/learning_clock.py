@@ -1,13 +1,15 @@
 """按实际经过的时间串行上报媒体学习记录，并以平台回读结果确认进度。"""
 import math
+import random
 import time
 from dataclasses import dataclass
 
 from AIMoocMain.study_time import _completed, _seconds, format_seconds, media_target_seconds
 
 
-# 官网播放时每 5001 ms 上报一次；末段按实际经过的时间取整。
-HEARTBEAT_SECONDS = 5.001
+# 每次心跳重新抽取 10–50 秒；计时仍使用 monotonic 实际经过时间，并以平台回读确认。
+HEARTBEAT_MIN_SECONDS = 10
+HEARTBEAT_MAX_SECONDS = 50
 EPSILON = 1e-6
 
 
@@ -173,7 +175,7 @@ class MediaStudySession:
         )
 
     def _delta(self):
-        delta = min(5, media_target_seconds(self.elapsed) - self._submitted) if self.elapsed >= 0.5 else 0
+        delta = min(HEARTBEAT_MAX_SECONDS, media_target_seconds(self.elapsed) - self._submitted) if self.elapsed >= 0.5 else 0
         remaining = math.ceil(max(0, self.target - self.state.seconds))
         if remaining:
             delta = min(delta, remaining)
@@ -190,7 +192,7 @@ class MediaStudySession:
         try:
             while self.remaining_seconds > EPSILON:
                 # 即使接口很慢也不会紧接着补发多个心跳；每次均有真实计时间隔。
-                wait = min(HEARTBEAT_SECONDS, max(0.5, self.remaining_seconds))
+                wait = min(random.randint(HEARTBEAT_MIN_SECONDS, HEARTBEAT_MAX_SECONDS), max(0.5, self.remaining_seconds))
                 deadline = last_report + wait
                 time.sleep(max(0, deadline - time.monotonic()))
                 now = time.monotonic()
