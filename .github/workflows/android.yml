@@ -19,6 +19,7 @@ jobs:
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      APP_VERSION: '0.2.2'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -39,26 +40,23 @@ jobs:
         run: python --version
       - name: Build debug APK
         run: gradle :app:assembleDebug
-      - name: Prepare release APK
+      - name: Prepare versioned APK
         run: |
           mkdir -p release
-          cp app/build/outputs/apk/debug/app-debug.apk release/Zhijiao-Assistant-v0.2.1.apk
-          sha256sum release/Zhijiao-Assistant-v0.2.1.apk | tee release/SHA256SUMS.txt
+          cp app/build/outputs/apk/debug/app-debug.apk "release/Zhijiao-Assistant-v${APP_VERSION}.apk"
+          sha256sum "release/Zhijiao-Assistant-v${APP_VERSION}.apk" | tee release/SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: zhijiao-assistant-debug-apk
+          name: zhijiao-assistant-v0.2.2-apk
           path: release/*
           if-no-files-found: error
-      - name: Publish GitHub Release
+      - name: Publish versioned GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view v0.2.1 >/dev/null 2>&1; then
-            gh release upload v0.2.1 release/Zhijiao-Assistant-v0.2.1.apk release/SHA256SUMS.txt --clobber
-            gh release edit v0.2.1 --title "智慧职教助手 v0.2.1" --notes "修复 Android 日志写入只读根目录的问题。Android 8.0+，适用于 arm64-v8a。\n\n安装：下载 APK 后在手机上允许此来源安装应用。"
-          else
-            gh release create v0.2.1 release/Zhijiao-Assistant-v0.2.1.apk release/SHA256SUMS.txt \
-              --target "$GITHUB_SHA" \
-              --title "智慧职教助手 v0.2.1" \
-              --notes "修复 Android 日志写入只读根目录的问题。Android 8.0+，适用于 arm64-v8a。\n\n安装：下载 APK 后在手机上允许此来源安装应用。"
-          fi
+          gh release create "v${APP_VERSION}" \
+            "release/Zhijiao-Assistant-v${APP_VERSION}.apk" \
+            release/SHA256SUMS.txt \
+            --target "$GITHUB_SHA" \
+            --title "智慧职教助手 v${APP_VERSION}" \
+            --notes "Android 8.0+，适用于 arm64-v8a。本版本包含日志目录修复及版本标识修正。"
