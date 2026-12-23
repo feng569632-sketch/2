@@ -1,12 +1,7 @@
 # -*- coding: utf-8 -*-
-# @Time : 2022/5/23 10:44
-# @Author : Melon
-# @Site :
-# @Note :
-# @File : log.py
-# @Software: PyCharm
 import datetime
 import logging
+import os
 import sys
 
 
@@ -16,10 +11,27 @@ def is_dev_mode() -> bool:
 
 
 def _console_formatter() -> logging.Formatter:
-    """控制台格式：-dev 保留 [时间戳] ::；正式模式只输出消息本身"""
+    """控制台格式：-dev 保留时间戳；正式模式只输出消息。"""
     if is_dev_mode():
         return logging.Formatter('[%(asctime)s] :: %(message)s')
     return logging.Formatter('%(message)s')
+
+
+def _log_file_path() -> str:
+    """优先使用 Android 宿主传入的应用私有目录，避免写入只读根目录。"""
+    log_dir = os.environ.get("MOOC_WORK_ANSWER_LOG_DIR")
+    if log_dir:
+        os.makedirs(log_dir, exist_ok=True)
+        return os.path.join(
+            log_dir,
+            'mooc-work-answer-log_{t}.log'.format(
+                t=datetime.datetime.now().strftime('%Y-%m-%d')
+            )
+        )
+    # 命令行运行时仍将日志放在当前工作目录，保持原项目行为。
+    return './mooc-work-answer-log_{t}.log'.format(
+        t=datetime.datetime.now().strftime('%Y-%m-%d')
+    )
 
 
 class Logger:
@@ -27,7 +39,6 @@ class Logger:
         self.logger = logging.getLogger(name)
         self.logger.setLevel(level=logging.DEBUG)
 
-        # 同名模块可能多次 Logger()，避免重复挂控制台 handler
         has_console = any(type(h) is logging.StreamHandler for h in self.logger.handlers)
         if not has_console:
             ch = logging.StreamHandler()
@@ -35,12 +46,11 @@ class Logger:
             ch.setFormatter(_console_formatter())
             self.logger.addHandler(ch)
 
-        # 文件日志始终带完整上下文，便于排查
+        # 文件日志始终带完整上下文；Android 下写入应用私有目录。
         if not any(isinstance(h, logging.FileHandler) for h in self.logger.handlers):
             formatter = logging.Formatter(
                 '[%(asctime)s][%(thread)d][%(filename)s][line: %(lineno)d][%(levelname)s] :: %(message)s')
-            file_name = './mooc-work-answer-log_{t}.log'.format(t=datetime.datetime.now().strftime('%Y-%m-%d'))
-            fh = logging.FileHandler(file_name, encoding='utf-8')
+            fh = logging.FileHandler(_log_file_path(), encoding='utf-8')
             fh.setLevel(logging.DEBUG)
             fh.setFormatter(formatter)
             self.logger.addHandler(fh)
