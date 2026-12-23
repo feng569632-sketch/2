@@ -1,14 +1,18 @@
 """Android-facing adapter for the original MOOC and resource-library clients."""
 import json
+import os
 import threading
-
-from AIMoocMain.api import AIMoocApi
-from AIMoocMain.main import AIMoocHandler
-from ZYKMoocMain.api import ZYKMoocApi
-from ZYKMoocMain.main import ZYKMoocHandler
 
 _lock = threading.RLock()
 _clients = {}
+
+
+def configure(log_dir):
+    """Set the writable Android app-private log directory before importing client modules."""
+    path = os.path.abspath(str(log_dir))
+    os.makedirs(path, exist_ok=True)
+    os.environ["MOOC_WORK_ANSWER_LOG_DIR"] = path
+    return path
 
 
 def _dump(value):
@@ -21,10 +25,13 @@ def login(platform, username="", password="", token=""):
         raise ValueError("未知平台")
     if not token and (not username or not password):
         raise ValueError("请填写账号和密码，或提供 OAuth token")
+    # Import only after configure() has supplied Android's writable files directory.
     if platform == "mooc":
+        from AIMoocMain.api import AIMoocApi
         client = AIMoocApi(token=token or None, username=username or None, password=password or None)
         profile = client.user_info
     else:
+        from ZYKMoocMain.api import ZYKMoocApi
         client = ZYKMoocApi(username=username or "", password=password or "", token=token or None)
         profile = getattr(client, "user_info", {}) or {"student_id": getattr(client, "student_id", "")}
     with _lock:
@@ -57,7 +64,9 @@ def run_learning(platform, skip_text="", mode="normal"):
     if client is None:
         raise RuntimeError("请先登录")
     if platform == "mooc":
+        from AIMoocMain.main import AIMoocHandler
         handler = AIMoocHandler(client=client, jump_content=skip_text, learning_mode=mode)
     else:
+        from ZYKMoocMain.main import ZYKMoocHandler
         handler = ZYKMoocHandler(client=client, jump_content=skip_text)
     return _dump({"ok": bool(handler.success), "stats": handler.stats})
