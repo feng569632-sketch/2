@@ -35,7 +35,7 @@ android {
 
 chaquopy {
     defaultConfig {
-        version = "3.12"
+        version = "3.13"
         pip {
             install("requests")
             install("certifi")
