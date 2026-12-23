@@ -55,6 +55,8 @@ private fun AssistantApp() {
             try {
                 val result = withContext(Dispatchers.IO) {
                     val module = Python.getInstance().getModule("android_bridge")
+                    // Configure app-private storage before any Python client imports its logger.
+                    module.callAttr("configure", java.io.File(activity.filesDir, "logs").absolutePath)
                     when (task) {
                         "正在登录并读取课程…" -> {
                             module.callAttr("login", platform, username, password, token).toString()
