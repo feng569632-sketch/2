@@ -148,7 +148,7 @@ private fun AssistantApp() {
                 }
                 item { HorizontalDivider() }
                 item { Text("状态：$status", color = MaterialTheme.colorScheme.secondary) }
-                item { Text("0.2.0 · Android 8.0+ · arm64-v8a", style = MaterialTheme.typography.bodySmall) }
+                item { Text("0.2.2 · Android 8.0+ · arm64-v8a", style = MaterialTheme.typography.bodySmall) }
             }
         }
     }
