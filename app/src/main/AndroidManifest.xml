@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
     <application
+        android:name="com.chaquo.python.android.PyApplication"
         android:allowBackup="false"
         android:label="智慧职教助手"
         android:theme="@android:style/Theme.Material.Light.NoActionBar"
